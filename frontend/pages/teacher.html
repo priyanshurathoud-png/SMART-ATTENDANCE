@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Portal — SMART ATTENDANCE</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/css/styles.css?v=5" rel="stylesheet" />
+</head>
+<body>
+  <div id="unsupported-screen">
+    <div class="guard-card">
+      <i class="bi bi-laptop fs-1 text-info mb-3 d-block"></i>
+      <h3 class="fw-bold mb-2">Desktop Screen Required</h3>
+      <p class="text-light opacity-75 mb-0">Minimum viewport width is <code>1024px</code>.</p>
+    </div>
+  </div>
+  <div id="global-loader" class="loading-overlay"><div class="bg-white rounded-4 p-4 shadow-lg d-flex align-items-center gap-3"><div class="spinner-border text-primary"></div><span class="fw-semibold">Loading...</span></div></div>
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;"></div>
+
+  <div class="modal fade" id="confirmModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg rounded-4">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold" id="confirmModalTitle">Confirm</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-secondary" id="confirmModalBody"></div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary" id="confirmModalYes">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <img src="/assets/logo.svg" alt="Logo" />
+        <div>
+          <div class="sidebar-brand-title">SMART ATTENDANCE</div>
+          <div class="sidebar-brand-sub">Faculty Portal</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav" id="teacher-nav">
+        <div class="sidebar-section-label">Workspace</div>
+        <button class="nav-item-btn active" data-view="dashboard"><i class="bi bi-speedometer2"></i> Dashboard</button>
+        <button class="nav-item-btn" data-view="mark"><i class="bi bi-check2-circle"></i> Mark Attendance</button>
+        <button class="nav-item-btn" data-view="assignments"><i class="bi bi-journal-bookmark-fill"></i> Classes &amp; Subjects</button>
+        <button class="nav-item-btn" data-view="students"><i class="bi bi-people-fill"></i> Student Lists</button>
+
+        <div class="sidebar-section-label">Records &amp; Analytics</div>
+        <button class="nav-item-btn" data-view="history"><i class="bi bi-clock-history"></i> Attendance History</button>
+        <button class="nav-item-btn" data-view="calendar"><i class="bi bi-calendar3"></i> Attendance Calendar</button>
+        <button class="nav-item-btn" data-view="reports"><i class="bi bi-file-earmark-pdf-fill"></i> Reports &amp; PDF</button>
+        <button class="nav-item-btn" data-view="profile"><i class="bi bi-person-gear"></i> My Profile</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="fw-semibold text-white" id="side-teacher-dept">Department</div>
+        <div class="small opacity-75" id="side-teacher-emp">EMP</div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title" id="page-title">Teacher Dashboard</h1>
+          <div class="topbar-subtitle" id="page-subtitle">Manage attendance for your assigned classes &amp; subjects</div>
+        </div>
+        <div class="topbar-actions">
+          <div class="position-relative">
+            <button class="icon-btn" id="notif-bell-btn">
+              <i class="bi bi-bell-fill"></i>
+              <span class="notif-count-dot d-none" id="notif-unread-badge">0</span>
+            </button>
+            <div class="notif-dropdown" id="notif-dropdown">
+              <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <span class="fw-bold small">Notifications</span>
+                <button class="btn btn-sm btn-link text-decoration-none p-0" id="notif-mark-all">Mark all read</button>
+              </div>
+              <div class="notif-list" id="notif-list"></div>
+            </div>
+          </div>
+          <div class="user-pill">
+            <div class="user-avatar" id="user-avatar">T</div>
+            <div class="lh-1">
+              <div class="fw-semibold small" id="user-name">Teacher</div>
+              <div class="text-muted" style="font-size: 0.7rem;" id="user-email">teacher@smartattendance.edu</div>
+            </div>
+          </div>
+          <button class="btn btn-outline-danger btn-sm fw-semibold" id="logout-btn"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="kpi-grid" id="teacher-kpi-grid"></div>
+          <div class="row g-4">
+            <div class="col-7">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <h5 class="saas-card-title">Assigned Class &amp; Subject Performance</h5>
+                </div>
+                <canvas id="teacherPerfChart" height="140"></canvas>
+              </div>
+            </div>
+            <div class="col-5">
+              <div class="saas-card h-100">
+                <div class="saas-card-header">
+                  <h5 class="saas-card-title">Recent Attendance Sessions</h5>
+                </div>
+                <div class="table-responsive"><table class="table-modern" id="teacher-recent-sessions"></table></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MARK / UPDATE ATTENDANCE -->
+        <section id="view-mark" class="view-section">
+          <div class="saas-card mb-4">
+            <div class="row g-3 align-items-end">
+              <div class="col-4">
+                <label class="form-label small fw-semibold">Assigned Class</label>
+                <select class="form-select" id="mark-class"></select>
+              </div>
+              <div class="col-4">
+                <label class="form-label small fw-semibold">Assigned Subject</label>
+                <select class="form-select" id="mark-subject"></select>
+              </div>
+              <div class="col-2">
+                <label class="form-label small fw-semibold">Date</label>
+                <input type="date" class="form-control" id="mark-date" />
+              </div>
+              <div class="col-2">
+                <button class="btn btn-primary w-100 fw-semibold" id="mark-load-btn"><i class="bi bi-people me-1"></i>Load List</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="mark-sheet-alert" class="alert d-none"></div>
+
+          <div class="saas-card d-none" id="mark-sheet-card">
+            <div class="saas-card-header">
+              <div>
+                <h5 class="saas-card-title" id="mark-sheet-title">Student Roll Call</h5>
+                <div class="small text-muted" id="mark-sheet-subtitle"></div>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-success btn-sm fw-semibold" id="mark-all-present-btn"><i class="bi bi-check-all me-1"></i>Mark All Present</button>
+                <button class="btn btn-outline-danger btn-sm fw-semibold" id="mark-all-absent-btn"><i class="bi bi-x-circle me-1"></i>Mark All Absent</button>
+                <button class="btn btn-primary btn-sm fw-semibold" id="mark-save-btn"><i class="bi bi-cloud-check-fill me-1"></i>Save Attendance</button>
+              </div>
+            </div>
+            <div class="table-responsive"><table class="table-modern" id="mark-sheet-table"></table></div>
+          </div>
+        </section>
+
+        <!-- ASSIGNED CLASSES & SUBJECTS -->
+        <section id="view-assignments" class="view-section">
+          <div class="saas-card">
+            <div class="saas-card-header"><h5 class="saas-card-title">My Assigned Classes &amp; Subjects</h5></div>
+            <div class="table-responsive"><table class="table-modern" id="teacher-assignments-table"></table></div>
+          </div>
+        </section>
+
+        <!-- STUDENT LISTS -->
+        <section id="view-students" class="view-section">
+          <div class="saas-card mb-3">
+            <div class="d-flex gap-2">
+              <select class="form-select" style="width: 260px;" id="t-stu-class"><option value="">All Assigned Classes</option></select>
+              <input type="text" class="form-control" style="width: 260px;" id="t-stu-search" placeholder="Search name, enrollment, roll..." />
+              <button class="btn btn-primary" id="t-stu-filter-btn">Filter</button>
+            </div>
+          </div>
+          <div class="saas-card">
+            <div class="table-responsive"><table class="table-modern" id="teacher-students-table"></table></div>
+          </div>
+        </section>
+
+        <!-- ATTENDANCE HISTORY -->
+        <section id="view-history" class="view-section">
+          <div class="saas-card mb-3">
+            <div class="row g-2 align-items-end">
+              <div class="col-3"><label class="form-label small fw-semibold">Class</label><select class="form-select" id="th-class"><option value="">All</option></select></div>
+              <div class="col-3"><label class="form-label small fw-semibold">Subject</label><select class="form-select" id="th-subject"><option value="">All</option></select></div>
+              <div class="col-2"><label class="form-label small fw-semibold">From</label><input type="date" class="form-control" id="th-start" /></div>
+              <div class="col-2"><label class="form-label small fw-semibold">To</label><input type="date" class="form-control" id="th-end" /></div>
+              <div class="col-2"><button class="btn btn-primary w-100" id="th-apply-btn">Filter</button></div>
+            </div>
+          </div>
+          <div class="saas-card">
+            <div class="table-responsive"><table class="table-modern" id="teacher-history-table"></table></div>
+            <div class="d-flex justify-content-between align-items-center mt-3" id="th-pagination"></div>
+          </div>
+        </section>
+
+        <!-- CALENDAR -->
+        <section id="view-calendar" class="view-section">
+          <div class="saas-card">
+            <div class="saas-card-header">
+              <div class="d-flex align-items-center gap-3">
+                <h5 class="saas-card-title mb-0" id="t-cal-title">Attendance Calendar</h5>
+                <select class="form-select form-select-sm" style="width: 220px;" id="t-cal-class"><option value="">All Assigned Classes</option></select>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm" id="t-cal-prev"><i class="bi bi-chevron-left"></i></button>
+                <button class="btn btn-outline-secondary btn-sm" id="t-cal-next"><i class="bi bi-chevron-right"></i></button>
+              </div>
+            </div>
+            <div id="teacher-calendar-grid"></div>
+          </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="view-reports" class="view-section">
+          <div class="saas-card mb-4">
+            <div class="row g-3 align-items-end">
+              <div class="col-2">
+                <label class="form-label small fw-semibold">Report Type</label>
+                <select class="form-select" id="trep-type">
+                  <option value="daily">Daily Report</option>
+                  <option value="weekly">Weekly Report</option>
+                  <option value="monthly">Monthly Report</option>
+                  <option value="student">Student-Wise</option>
+                  <option value="subject">Subject-Wise</option>
+                  <option value="class">Class-Wise</option>
+                  <option value="teacher">My Summary</option>
+                </select>
+              </div>
+              <div class="col-3"><label class="form-label small fw-semibold">Class</label><select class="form-select" id="trep-class"><option value="">All Assigned</option></select></div>
+              <div class="col-3"><label class="form-label small fw-semibold">Subject</label><select class="form-select" id="trep-subject"><option value="">All Assigned</option></select></div>
+              <div class="col-2"><label class="form-label small fw-semibold">Start Date</label><input type="date" class="form-control" id="trep-start" /></div>
+              <div class="col-2"><label class="form-label small fw-semibold">End Date</label><input type="date" class="form-control" id="trep-end" /></div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+              <div id="trep-summary" class="d-flex gap-2"></div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-primary btn-sm fw-semibold" id="trep-gen-btn"><i class="bi bi-arrow-repeat me-1"></i>Generate</button>
+                <button class="btn btn-danger btn-sm fw-semibold" id="trep-pdf-btn"><i class="bi bi-file-earmark-pdf-fill me-1"></i>Download PDF</button>
+                <button class="btn btn-success btn-sm fw-semibold" id="trep-excel-btn"><i class="bi bi-file-earmark-excel-fill me-1"></i>Export Excel</button>
+              </div>
+            </div>
+          </div>
+          <div class="saas-card">
+            <div class="table-responsive"><table class="table-modern" id="trep-table"></table></div>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="view-profile" class="view-section">
+          <div class="row g-4">
+            <div class="col-6">
+              <div class="saas-card">
+                <h5 class="saas-card-title mb-3">Update Profile</h5>
+                <form id="teacher-profile-form">
+                  <div class="mb-3"><label class="form-label small fw-semibold">Full Name</label><input type="text" class="form-control" id="tp-name" required /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">Phone</label><input type="text" class="form-control" id="tp-phone" /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">Department</label><input type="text" class="form-control" id="tp-dept" required /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">Designation</label><input type="text" class="form-control" id="tp-desig" /></div>
+                  <button type="submit" class="btn btn-primary fw-semibold">Save Profile</button>
+                </form>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="saas-card">
+                <h5 class="saas-card-title mb-3">Change Password</h5>
+                <form id="teacher-password-form">
+                  <div class="mb-3"><label class="form-label small fw-semibold">Current Password</label><input type="password" class="form-control" id="tp-cur-pass" required /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">New Password</label><input type="password" class="form-control" id="tp-new-pass" minlength="6" required /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">Confirm Password</label><input type="password" class="form-control" id="tp-conf-pass" minlength="6" required /></div>
+                  <button type="submit" class="btn btn-navy fw-semibold">Update Password</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="/js/api.js?v=5"></script>
+  <script src="/js/ui.js?v=5"></script>
+  <script src="/js/teacher.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART ATTENDANCE — College Attendance Management System</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/css/styles.css?v=5" rel="stylesheet" />
+</head>
+<body>
+  <!-- Desktop-Only Screen Guard -->
+  <div id="unsupported-screen">
+    <div class="guard-card">
+      <i class="bi bi-laptop fs-1 text-info mb-3 d-block"></i>
+      <h3 class="fw-bold mb-2">Desktop Screen Required</h3>
+      <p class="text-light opacity-75 mb-3">
+        <strong>SMART ATTENDANCE</strong> is a desktop-only College Attendance Management System designed for PC and laptop displays.
+      </p>
+      <div class="small text-info">Please maximize your browser window or press <code>Ctrl + 0</code> to reset zoom (supported: 1024px–1920px+).</div>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="global-loader" class="loading-overlay">
+    <div class="bg-white rounded-4 p-4 shadow-lg d-flex align-items-center gap-3">
+      <div class="spinner-border text-primary" role="status"></div>
+      <span class="fw-semibold text-dark">Processing request...</span>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;"></div>
+
+  <div class="auth-portal">
+    <!-- Left Navy Brand Showcase -->
+    <div class="auth-brand-panel">
+      <div>
+        <div class="brand-logo-row mb-4">
+          <img src="/assets/logo.svg" alt="Smart Attendance Logo" />
+          <div>
+            <div class="fs-4 fw-bold tracking-tight">SMART ATTENDANCE</div>
+            <div class="small text-info fw-semibold" id="institution-label">College Attendance Management System</div>
+          </div>
+        </div>
+        <h1 class="display-6 fw-bold mt-4 mb-3">Precision Academic Attendance &amp; Analytics</h1>
+        <p class="text-light opacity-75 fs-6">
+          Enterprise-grade desktop platform with independent portals for Administrators, Faculty, and Students backed by real-time MySQL analytics.
+        </p>
+        <ul class="auth-feature-list">
+          <li><i class="bi bi-shield-lock-fill"></i><span>Role-Based Access Control with JWT &amp; Bcrypt Security</span></li>
+          <li><i class="bi bi-person-check-fill"></i><span>Verified Student Enrollment &amp; Admin-Approved Faculty</span></li>
+          <li><i class="bi bi-calendar2-check-fill"></i><span>Subject-Wise Attendance, Shortage Alerts &amp; Calendar</span></li>
+          <li><i class="bi bi-file-earmark-pdf-fill"></i><span>Instant PDF &amp; Excel Reports with Multi-Filter Exports</span></li>
+        </ul>
+      </div>
+      <div class="small text-secondary">
+        Desktop Workstation Edition &bull; Optimized for 1366×768, 1440×900 &amp; 1920×1080
+      </div>
+    </div>
+
+    <!-- Right Auth Workspace -->
+    <div class="auth-form-panel">
+      <div class="auth-card">
+        <div class="mb-3">
+          <div class="small text-uppercase fw-bold text-primary mb-1">Select Account Portal</div>
+          <div class="role-pill-group" id="role-selector">
+            <button type="button" class="role-pill-btn active" data-role="admin">
+              <i class="bi bi-shield-shaded"></i> Admin
+            </button>
+            <button type="button" class="role-pill-btn" data-role="teacher">
+              <i class="bi bi-person-workspace"></i> Teacher
+            </button>
+            <button type="button" class="role-pill-btn" data-role="student">
+              <i class="bi bi-mortarboard-fill"></i> Student
+            </button>
+          </div>
+        </div>
+
+        <div class="auth-mode-tabs" id="auth-mode-tabs" style="display: none;">
+          <button type="button" class="auth-mode-btn active" data-mode="login">Sign In</button>
+          <button type="button" class="auth-mode-btn" data-mode="register">Create Account</button>
+        </div>
+
+        <div id="auth-alert" class="alert d-none" role="alert"></div>
+
+        <!-- Admin Phone + Password + OTP Login Form -->
+        <form id="admin-otp-login-form">
+          <h4 class="fw-bold mb-1">Admin Sign In (Mobile + OTP)</h4>
+          <p class="text-muted small mb-4">Enter your registered Admin mobile number and password to receive a 6-digit verification OTP.</p>
+
+          <div id="admin-step-1">
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Admin Mobile Number</label>
+              <input type="tel" class="form-control form-control-lg" id="adm-phone" placeholder="6268271961" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Password</label>
+              <input type="password" class="form-control form-control-lg" id="adm-password" placeholder="Enter Admin password" required />
+            </div>
+            <button type="button" class="btn btn-primary btn-lg w-100 fw-semibold" id="adm-send-otp-btn">
+              <i class="bi bi-shield-lock me-2"></i>Send OTP to Mobile
+            </button>
+          </div>
+
+          <div id="admin-step-2" class="d-none">
+            <div id="adm-dev-otp-box" class="alert alert-info py-2 px-3 small fw-semibold d-none"></div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Enter 6-Digit OTP</label>
+              <input type="text" class="form-control form-control-lg text-center fw-bold letter-spacing-2" id="adm-otp" maxlength="6" placeholder="000000" />
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold mb-2">
+              <i class="bi bi-check2-circle me-2"></i>Verify OTP &amp; Sign In
+            </button>
+            <div class="d-flex justify-content-between">
+              <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="adm-back-btn">Change Number / Password</button>
+              <button type="button" class="btn btn-link btn-sm text-decoration-none p-0" id="adm-resend-otp-btn">Resend OTP</button>
+            </div>
+          </div>
+
+          <div class="text-center mt-3 pt-3 border-top d-flex justify-content-between">
+            <button type="button" class="btn btn-link btn-sm text-decoration-none fw-semibold p-0" id="adm-open-reset-btn">
+              <i class="bi bi-key me-1"></i>Reset Password (Mobile OTP)
+            </button>
+            <button type="button" class="btn btn-link btn-sm text-decoration-none fw-semibold p-0" id="adm-open-recovery-btn">
+              <i class="bi bi-envelope-check me-1"></i>Recover via Gmail OTP
+            </button>
+          </div>
+        </form>
+
+        <!-- Admin Recover via Recovery Gmail OTP Form -->
+        <form id="admin-recovery-form" class="d-none">
+          <h4 class="fw-bold mb-1">Recover Admin via Gmail</h4>
+          <p class="text-muted small mb-3">Gmail is used strictly for account recovery. Verify your Recovery Gmail to reset your password or update your mobile number.</p>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Recovery Gmail Address</label>
+            <div class="input-group">
+              <input type="email" class="form-control" id="adm-rec-email" placeholder="priyanshurathoud@gmail.com" required />
+              <button type="button" class="btn btn-outline-primary fw-semibold" id="adm-send-rec-otp-btn">Send OTP</button>
+            </div>
+          </div>
+          <div id="adm-rec-fields" class="d-none">
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">6-Digit Recovery OTP</label>
+              <input type="text" class="form-control text-center fw-bold" id="adm-rec-otp" maxlength="6" placeholder="000000" required />
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">New Mobile Number (Optional)</label>
+              <input type="tel" class="form-control" id="adm-rec-phone" placeholder="Leave blank to keep 6268271961" />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold small">New Password</label>
+                <input type="password" class="form-control" id="adm-rec-pass" minlength="6" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold small">Confirm Password</label>
+                <input type="password" class="form-control" id="adm-rec-conf" minlength="6" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-navy btn-lg w-100 fw-semibold">
+              <i class="bi bi-check-lg me-1"></i>Verify Recovery OTP &amp; Update
+            </button>
+          </div>
+          <div class="text-center mt-3">
+            <button type="button" class="btn btn-link btn-sm text-decoration-none" id="adm-rec-back-btn">Back to Admin Sign In</button>
+          </div>
+        </form>
+
+        <!-- Admin Set / Reset Password via OTP Form -->
+        <form id="admin-reset-form" class="d-none">
+          <h4 class="fw-bold mb-1">Set / Reset Admin Password</h4>
+          <p class="text-muted small mb-3">Verify your registered Admin mobile number with OTP to set a new password.</p>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">Admin Mobile Number</label>
+            <div class="input-group">
+              <input type="tel" class="form-control" id="adm-reset-phone" placeholder="6268271961" required />
+              <button type="button" class="btn btn-outline-primary fw-semibold" id="adm-send-reset-otp-btn">Send OTP</button>
+            </div>
+          </div>
+          <div id="adm-reset-fields" class="d-none">
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">6-Digit OTP</label>
+              <input type="text" class="form-control text-center fw-bold" id="adm-reset-otp" maxlength="6" placeholder="000000" required />
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label fw-semibold small">New Password</label>
+                <input type="password" class="form-control" id="adm-reset-pass" minlength="6" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-semibold small">Confirm Password</label>
+                <input type="password" class="form-control" id="adm-reset-conf" minlength="6" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-navy btn-lg w-100 fw-semibold">
+              <i class="bi bi-check-lg me-1"></i>Verify OTP &amp; Save Password
+            </button>
+          </div>
+          <div class="text-center mt-3">
+            <button type="button" class="btn btn-link btn-sm text-decoration-none" id="adm-back-to-login-btn">Back to Admin Sign In</button>
+          </div>
+        </form>
+
+        <!-- Login Form (Teacher & Student) -->
+        <form id="login-form" class="d-none">
+          <h4 class="fw-bold mb-1" id="login-heading">Sign In</h4>
+          <p class="text-muted small mb-4" id="login-sub">Sign in with your credentials.</p>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold small" id="login-id-label">Employee ID</label>
+            <input type="text" class="form-control form-control-lg" id="login-identifier" placeholder="EMP-101" required />
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold small">Password</label>
+            <input type="password" class="form-control form-control-lg" id="login-password" placeholder="Enter password" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Dashboard
+          </button>
+        </form>
+
+        <!-- Teacher Registration Form (No Gmail Required) -->
+        <form id="teacher-register-form" class="d-none">
+          <h4 class="fw-bold mb-1">Teacher Registration</h4>
+          <p class="text-muted small mb-3">Register with your Employee ID. Accounts require Administrator approval before sign in.</p>
+
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Full Name</label>
+              <input type="text" class="form-control" id="tr-name" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Employee ID</label>
+              <input type="text" class="form-control" id="tr-emp-id" placeholder="EM-101" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Phone Number</label>
+              <input type="text" class="form-control" id="tr-phone" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Department</label>
+              <input type="text" class="form-control" id="tr-dept" placeholder="Computer Science" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Password</label>
+              <input type="password" class="form-control" id="tr-pass" minlength="6" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Confirm Password</label>
+              <input type="password" class="form-control" id="tr-confirm" minlength="6" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy btn-lg w-100 fw-semibold mt-4">
+            <i class="bi bi-person-plus-fill me-2"></i>Submit Teacher Registration
+          </button>
+        </form>
+
+        <!-- Student Registration Form -->
+        <form id="student-register-form" class="d-none">
+          <h4 class="fw-bold mb-1">Student Registration</h4>
+          <p class="text-muted small mb-3">Your enrollment details are verified against official Admin student records.</p>
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-semibold small">Full Name</label>
+              <input type="text" class="form-control" id="sr-name" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Enrollment Number</label>
+              <input type="text" class="form-control" id="sr-enr" placeholder="ENR2026001" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Roll Number</label>
+              <input type="text" class="form-control" id="sr-roll" placeholder="CS01" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Phone Number</label>
+              <input type="text" class="form-control" id="sr-phone" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Email (Optional)</label>
+              <input type="email" class="form-control" id="sr-email" placeholder="Optional" />
+            </div>
+            <div class="col-4">
+              <label class="form-label fw-semibold small">Branch</label>
+              <input type="text" class="form-control" id="sr-branch" list="sr-branch-list" placeholder="e.g. CSE" required />
+              <datalist id="sr-branch-list"></datalist>
+            </div>
+            <div class="col-4">
+              <label class="form-label fw-semibold small">Semester</label>
+              <input type="text" class="form-control" id="sr-semester" list="sr-semester-list" placeholder="e.g. 5" required />
+              <datalist id="sr-semester-list"></datalist>
+            </div>
+            <div class="col-4">
+              <label class="form-label fw-semibold small">Section</label>
+              <input type="text" class="form-control" id="sr-section" list="sr-section-list" placeholder="e.g. A" required />
+              <datalist id="sr-section-list"></datalist>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Password</label>
+              <input type="password" class="form-control" id="sr-pass" minlength="6" required />
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-semibold small">Confirm Password</label>
+              <input type="password" class="form-control" id="sr-confirm" minlength="6" required />
+            </div>
+          </div>
+          <button type="submit" class="btn btn-navy btn-lg w-100 fw-semibold mt-4">
+            <i class="bi bi-check2-circle me-2"></i>Verify &amp; Register Student
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/api.js?v=5"></script>
+  <script src="/js/ui.js?v=5"></script>
+  <script src="/js/auth.js?v=5"></script>
+</body>
+</html>

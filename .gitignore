@@ -1,0 +1,32 @@
+# Environment & Secrets
+.env
+*.env.local
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Python Cache & Tests
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local SQLite Databases & Logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Generated Report Exports
+reports/*.pdf
+reports/*.xlsx
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

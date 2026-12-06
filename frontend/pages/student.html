@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Portal — SMART ATTENDANCE</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="/css/styles.css?v=5" rel="stylesheet" />
+</head>
+<body>
+  <div id="unsupported-screen">
+    <div class="guard-card">
+      <i class="bi bi-laptop fs-1 text-info mb-3 d-block"></i>
+      <h3 class="fw-bold mb-2">Desktop Screen Required</h3>
+      <p class="text-light opacity-75 mb-0">Minimum viewport width is <code>1024px</code>.</p>
+    </div>
+  </div>
+  <div id="global-loader" class="loading-overlay"><div class="bg-white rounded-4 p-4 shadow-lg d-flex align-items-center gap-3"><div class="spinner-border text-primary"></div><span class="fw-semibold">Loading...</span></div></div>
+  <div id="toast-container" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 9999;"></div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <img src="/assets/logo.svg" alt="Logo" />
+        <div>
+          <div class="sidebar-brand-title">SMART ATTENDANCE</div>
+          <div class="sidebar-brand-sub">Student Portal</div>
+        </div>
+      </div>
+      <nav class="sidebar-nav" id="student-nav">
+        <div class="sidebar-section-label">My Attendance</div>
+        <button class="nav-item-btn active" data-view="dashboard"><i class="bi bi-house-door-fill"></i> Dashboard</button>
+        <button class="nav-item-btn" data-view="subjects"><i class="bi bi-book-half"></i> Subject-Wise</button>
+        <button class="nav-item-btn" data-view="calendar"><i class="bi bi-calendar3"></i> Attendance Calendar</button>
+        <button class="nav-item-btn" data-view="history"><i class="bi bi-list-check"></i> Attendance History</button>
+
+        <div class="sidebar-section-label">Documents &amp; Account</div>
+        <button class="nav-item-btn" data-view="reports"><i class="bi bi-download"></i> Download Report</button>
+        <button class="nav-item-btn" data-view="profile"><i class="bi bi-person-circle"></i> Update Profile</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="fw-semibold text-white" id="side-stu-enr">Enrollment</div>
+        <div class="small opacity-75" id="side-stu-cohort">Branch / Sem</div>
+      </div>
+    </aside>
+
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div>
+          <h1 class="topbar-title" id="page-title">Student Dashboard</h1>
+          <div class="topbar-subtitle" id="page-subtitle">Track your personal attendance and threshold standing</div>
+        </div>
+        <div class="topbar-actions">
+          <div class="position-relative">
+            <button class="icon-btn" id="notif-bell-btn">
+              <i class="bi bi-bell-fill"></i>
+              <span class="notif-count-dot d-none" id="notif-unread-badge">0</span>
+            </button>
+            <div class="notif-dropdown" id="notif-dropdown">
+              <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <span class="fw-bold small">Notifications</span>
+                <button class="btn btn-sm btn-link text-decoration-none p-0" id="notif-mark-all">Mark all read</button>
+              </div>
+              <div class="notif-list" id="notif-list"></div>
+            </div>
+          </div>
+          <div class="user-pill">
+            <div class="user-avatar" id="user-avatar">S</div>
+            <div class="lh-1">
+              <div class="fw-semibold small" id="user-name">Student</div>
+              <div class="text-muted" style="font-size: 0.7rem;" id="user-email">student@smartattendance.edu</div>
+            </div>
+          </div>
+          <button class="btn btn-outline-danger btn-sm fw-semibold" id="logout-btn"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- DASHBOARD -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="kpi-grid" id="student-kpi-grid"></div>
+          <div class="row g-4 mb-4">
+            <div class="col-6">
+              <div class="saas-card h-100">
+                <div class="saas-card-header"><h5 class="saas-card-title">Subject-Wise Attendance (%)</h5></div>
+                <canvas id="studentSubjectChart" height="145"></canvas>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="saas-card h-100">
+                <div class="saas-card-header"><h5 class="saas-card-title">Monthly Attendance Trend</h5></div>
+                <canvas id="studentMonthlyChart" height="145"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="saas-card">
+            <div class="saas-card-header"><h5 class="saas-card-title">Recent Attendance Log</h5></div>
+            <div class="table-responsive"><table class="table-modern" id="student-recent-table"></table></div>
+          </div>
+        </section>
+
+        <!-- SUBJECT-WISE -->
+        <section id="view-subjects" class="view-section">
+          <div class="row g-4" id="student-subject-cards"></div>
+        </section>
+
+        <!-- CALENDAR -->
+        <section id="view-calendar" class="view-section">
+          <div class="saas-card">
+            <div class="saas-card-header">
+              <h5 class="saas-card-title mb-0" id="s-cal-title">My Attendance Calendar</h5>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm" id="s-cal-prev"><i class="bi bi-chevron-left"></i></button>
+                <button class="btn btn-outline-secondary btn-sm" id="s-cal-next"><i class="bi bi-chevron-right"></i></button>
+              </div>
+            </div>
+            <div id="student-calendar-grid"></div>
+          </div>
+        </section>
+
+        <!-- HISTORY -->
+        <section id="view-history" class="view-section">
+          <div class="saas-card mb-3">
+            <div class="row g-2 align-items-end">
+              <div class="col-3"><label class="form-label small fw-semibold">Subject</label><select class="form-select" id="sh-subject"><option value="">All Subjects</option></select></div>
+              <div class="col-3"><label class="form-label small fw-semibold">Status</label><select class="form-select" id="sh-status"><option value="">All</option><option value="present">Present</option><option value="absent">Absent</option></select></div>
+              <div class="col-2"><label class="form-label small fw-semibold">From</label><input type="date" class="form-control" id="sh-start" /></div>
+              <div class="col-2"><label class="form-label small fw-semibold">To</label><input type="date" class="form-control" id="sh-end" /></div>
+              <div class="col-2"><button class="btn btn-primary w-100" id="sh-apply-btn">Filter</button></div>
+            </div>
+          </div>
+          <div class="saas-card">
+            <div class="table-responsive"><table class="table-modern" id="student-history-table"></table></div>
+            <div class="d-flex justify-content-between align-items-center mt-3" id="sh-pagination"></div>
+          </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="view-reports" class="view-section">
+          <div class="saas-card mb-4">
+            <div class="row g-3 align-items-end">
+              <div class="col-3">
+                <label class="form-label small fw-semibold">Report Type</label>
+                <select class="form-select" id="srep-type">
+                  <option value="subject">Subject-Wise Summary</option>
+                  <option value="monthly">Monthly Summary</option>
+                  <option value="daily">Daily Records</option>
+                  <option value="weekly">Weekly Records</option>
+                </select>
+              </div>
+              <div class="col-3"><label class="form-label small fw-semibold">Start Date</label><input type="date" class="form-control" id="srep-start" /></div>
+              <div class="col-3"><label class="form-label small fw-semibold">End Date</label><input type="date" class="form-control" id="srep-end" /></div>
+              <div class="col-3 d-flex gap-2">
+                <button class="btn btn-primary flex-fill" id="srep-gen-btn">Preview</button>
+                <button class="btn btn-danger" id="srep-pdf-btn" title="Download PDF"><i class="bi bi-file-earmark-pdf-fill"></i></button>
+                <button class="btn btn-success" id="srep-excel-btn" title="Export Excel"><i class="bi bi-file-earmark-excel-fill"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="saas-card">
+            <div class="table-responsive"><table class="table-modern" id="srep-table"></table></div>
+          </div>
+        </section>
+
+        <!-- PROFILE -->
+        <section id="view-profile" class="view-section">
+          <div class="row g-4">
+            <div class="col-6">
+              <div class="saas-card">
+                <h5 class="saas-card-title mb-3">Update My Profile</h5>
+                <form id="student-profile-form">
+                  <div class="mb-3"><label class="form-label small fw-semibold">Full Name</label><input type="text" class="form-control" id="sp-name" required /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">Phone Number</label><input type="text" class="form-control" id="sp-phone" /></div>
+                  <button type="submit" class="btn btn-primary fw-semibold">Save Profile</button>
+                </form>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="saas-card">
+                <h5 class="saas-card-title mb-3">Change Password</h5>
+                <form id="student-password-form">
+                  <div class="mb-3"><label class="form-label small fw-semibold">Current Password</label><input type="password" class="form-control" id="sp-cur-pass" required /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">New Password</label><input type="password" class="form-control" id="sp-new-pass" minlength="6" required /></div>
+                  <div class="mb-3"><label class="form-label small fw-semibold">Confirm Password</label><input type="password" class="form-control" id="sp-conf-pass" minlength="6" required /></div>
+                  <button type="submit" class="btn btn-navy fw-semibold">Update Password</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="/js/api.js?v=5"></script>
+  <script src="/js/ui.js?v=5"></script>
+  <script src="/js/student.js?v=5"></script>
+</body>
+</html>
