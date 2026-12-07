@@ -815,6 +815,8 @@ def update_teacher(
         t.designation = payload.designation
     if payload.is_active is not None:
         t.user.is_active = payload.is_active
+    if payload.password:
+        t.user.password_hash = hash_password(payload.password)
     log_activity(db, admin, "TEACHER_UPDATED", "teacher", str(t.id), f"Updated teacher {t.user.full_name}")
     db.commit()
     return {"message": "Teacher updated."}
@@ -1293,6 +1295,8 @@ def update_student(
 
     if payload.is_active is not None and s.user:
         s.user.is_active = payload.is_active
+    if payload.password and s.user:
+        s.user.password_hash = hash_password(payload.password)
 
     if payload.class_id:
         _sync_student_class_enrollment(db, s, payload.class_id)

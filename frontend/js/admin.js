@@ -386,7 +386,7 @@
           <div class="col-12"><label class="form-label small fw-semibold">Assign Class</label><select class="form-select" id="ms-class">${clsOpts}</select></div>
           ${
             existing
-              ? ""
+              ? `${existing.user_id ? `<div class="col-12"><label class="form-label small fw-semibold">Reset Password (Optional — leave blank to keep current)</label><input type="password" class="form-control" id="ms-reset-pass" minlength="6" placeholder="Min 6 characters" /></div>` : ""}`
               : `<div class="col-12">
                   <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="ms-create-login" />
@@ -429,6 +429,8 @@
           if (matchedB) body.branch_id = matchedB.id;
           if (matchedSem) body.semester_id = matchedSem.id;
           if (matchedSec) body.section_id = matchedSec.id;
+          const rp = document.getElementById("ms-reset-pass");
+          if (rp && rp.value) body.password = rp.value;
           await API.put(`/api/admin/students/${existing.id}`, body);
           UI.toast("Student updated successfully.");
         } else {
@@ -595,7 +597,9 @@
           <div class="col-6"><label class="form-label small fw-semibold">Phone</label><input class="form-control" id="mt-phone" value="${UI.esc(existing?.phone || "")}" /></div>
           <div class="col-6"><label class="form-label small fw-semibold">Department</label><input class="form-control" id="mt-dept" value="${UI.esc(existing?.department || "")}" required /></div>
           <div class="col-6"><label class="form-label small fw-semibold">Designation</label><input class="form-control" id="mt-desig" value="${UI.esc(existing?.designation || "Assistant Professor")}" /></div>
-          ${existing ? "" : `<div class="col-12"><label class="form-label small fw-semibold">Password</label><input type="password" class="form-control" id="mt-pass" minlength="6" required /></div>`}
+          ${existing
+            ? `<div class="col-12"><label class="form-label small fw-semibold">New Password (Optional — leave blank to keep current)</label><input type="password" class="form-control" id="mt-pass" minlength="6" placeholder="Enter new password to reset" /></div>`
+            : `<div class="col-12"><label class="form-label small fw-semibold">Password</label><input type="password" class="form-control" id="mt-pass" minlength="6" required /></div>`}
         </div>
         <div class="text-end mt-4"><button type="submit" class="btn btn-primary fw-semibold">${existing ? "Save Changes" : "Add Teacher"}</button></div>
       </form>`
@@ -613,6 +617,8 @@
       };
       try {
         if (existing) {
+          const np = document.getElementById("mt-pass").value;
+          if (np) body.password = np;
           await API.put(`/api/admin/teachers/${existing.id}`, body);
           UI.toast("Teacher updated.");
         } else {

@@ -165,8 +165,20 @@ def _resolve_cohort_ids(
 @router.post("/login")
 def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
     user = None
-    if payload.employee_id:
+    id_label = "Account"
+    if payload.phone:
+        norm = normalize_phone(payload.phone)
+        id_label = f"Mobile Number '{payload.phone.strip()}'"
+        q = db.query(User)
+        if payload.expected_role:
+            q = q.filter(User.role == payload.expected_role)
+        for candidate in q.all():
+            if normalize_phone(candidate.phone) == norm:
+                user = candidate
+                break
+    elif payload.employee_id:
         emp = payload.employee_id.strip().lower()
+        id_label = f"Employee ID '{payload.employee_id.strip()}'"
         teacher = (
             db.query(Teacher)
             .filter(func.lower(Teacher.employee_id) == emp)
@@ -175,6 +187,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         user = teacher.user if teacher else None
     elif payload.enrollment_number:
         enr = payload.enrollment_number.strip().lower()
+        id_label = f"Enrollment Number '{payload.enrollment_number.strip()}'"
         student = (
             db.query(Student)
             .filter(func.lower(Student.enrollment_number) == enr)
@@ -183,12 +196,19 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         user = student.user if student else None
     elif payload.email:
         email = payload.email.strip().lower()
+        id_label = f"Email '{email}'"
         user = db.query(User).filter(User.email == email).first()
 
-    if not user or not verify_password(payload.password, user.password_hash):
+    if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid login credentials. Please check your ID and password.",
+            detail=f"{id_label} not found. Please check your ID or register first.",
+        )
+
+    if not verify_password(payload.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Incorrect password for {id_label}. Admin can reset it from Edit profile.",
         )
 
     if payload.expected_role and user.role != payload.expected_role:

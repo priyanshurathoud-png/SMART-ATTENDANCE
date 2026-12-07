@@ -30,6 +30,7 @@ class AdminUpdateStudent(BaseModel):
     section_id: Optional[int] = Field(default=None, gt=0)
     class_id: Optional[int] = Field(default=None, gt=0)
     is_active: Optional[bool] = None
+    password: Optional[str] = Field(default=None, min_length=6, max_length=128)
 
 
 class AdminCreateTeacher(BaseModel):
@@ -50,6 +51,7 @@ class AdminUpdateTeacher(BaseModel):
     department: Optional[str] = Field(default=None, min_length=2, max_length=120)
     designation: Optional[str] = Field(default=None, max_length=100)
     is_active: Optional[bool] = None
+    password: Optional[str] = Field(default=None, min_length=6, max_length=128)
 
 
 class RejectionReason(BaseModel):

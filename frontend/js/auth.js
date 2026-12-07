@@ -13,10 +13,10 @@
   const roleBtns = document.querySelectorAll("#role-selector .role-pill-btn");
   const modeTabs = document.getElementById("auth-mode-tabs");
   const modeBtns = document.querySelectorAll("#auth-mode-tabs .auth-mode-btn");
-  const adminOtpForm = document.getElementById("admin-otp-login-form");
   const adminResetForm = document.getElementById("admin-reset-form");
   const adminRecoveryForm = document.getElementById("admin-recovery-form");
   const loginForm = document.getElementById("login-form");
+  const adminForgotLinks = document.getElementById("admin-forgot-links");
   const teacherRegForm = document.getElementById("teacher-register-form");
   const studentRegForm = document.getElementById("student-register-form");
   const alertBox = document.getElementById("auth-alert");
@@ -38,29 +38,27 @@
 
     modeBtns.forEach((b) => b.classList.toggle("active", b.dataset.mode === currentMode));
 
-    adminOtpForm.classList.add("d-none");
     adminResetForm.classList.add("d-none");
     adminRecoveryForm.classList.add("d-none");
     loginForm.classList.add("d-none");
     teacherRegForm.classList.add("d-none");
     studentRegForm.classList.add("d-none");
 
-    if (currentRole === "admin") {
-      if (adminView === "reset") {
-        adminResetForm.classList.remove("d-none");
-      } else if (adminView === "recovery") {
-        adminRecoveryForm.classList.remove("d-none");
-      } else {
-        adminOtpForm.classList.remove("d-none");
-      }
+    if (currentRole === "admin" && adminView === "reset") {
+      adminResetForm.classList.remove("d-none");
+      return;
+    }
+    if (currentRole === "admin" && adminView === "recovery") {
+      adminRecoveryForm.classList.remove("d-none");
       return;
     }
 
     if (currentMode === "login") {
       loginForm.classList.remove("d-none");
       const titles = {
-        teacher: ["Teacher Sign In", "Sign in using your Employee ID and password.", "Employee ID", "EMP-101"],
-        student: ["Student Sign In", "Sign in using your Enrollment Number and password.", "Enrollment Number", "ENR2026001"],
+        admin: ["Admin Sign In", "Sign in directly with your Admin mobile number and password.", "Admin Mobile Number", "6268271961"],
+        teacher: ["Teacher Sign In", "Sign in directly with your Employee ID and password.", "Employee ID", "em-101"],
+        student: ["Student Sign In", "Sign in directly with your Enrollment Number and password.", "Enrollment Number", "ENR2026001"],
       };
       document.getElementById("login-heading").textContent = titles[currentRole][0];
       document.getElementById("login-sub").textContent = titles[currentRole][1];
@@ -68,6 +66,10 @@
       const idInput = document.getElementById("login-identifier");
       idInput.placeholder = titles[currentRole][3];
       idInput.value = "";
+      document.getElementById("login-password").value = "";
+      if (adminForgotLinks) {
+        adminForgotLinks.classList.toggle("d-none", currentRole !== "admin");
+      }
     } else if (currentRole === "teacher") {
       teacherRegForm.classList.remove("d-none");
     } else if (currentRole === "student") {
@@ -92,7 +94,6 @@
     });
   });
 
-  // Load metadata for student registration dropdowns
   const loadMetadata = async () => {
     try {
       const meta = await API.get("/api/auth/metadata", { loader: false, skipAuthRedirect: true });
@@ -111,66 +112,28 @@
   };
   loadMetadata();
 
-  // Admin Phone + Password + OTP Sign In
-  const sendAdminLoginOtp = async () => {
-    clearAlert();
-    const phone = document.getElementById("adm-phone").value.trim();
-    const password = document.getElementById("adm-password").value;
-    if (!phone || !password) {
-      return showAlert("Please enter both Admin mobile number and password.");
-    }
-    try {
-      const res = await API.post(
-        "/api/auth/admin/send-login-otp",
-        { phone, password },
-        { skipAuthRedirect: true }
-      );
-      document.getElementById("admin-step-1").classList.add("d-none");
-      document.getElementById("admin-step-2").classList.remove("d-none");
-      document.getElementById("adm-otp").value = "";
-      document.getElementById("adm-otp").focus();
-
-      const otpNote = res.dev_otp
-        ? `${res.message} [Local Dev Mode OTP: ${res.dev_otp}]`
-        : res.message;
-      const otpBox = document.getElementById("adm-dev-otp-box");
-      if (otpBox) {
-        otpBox.textContent = otpNote;
-        otpBox.classList.remove("d-none");
-      }
-      showAlert(otpNote, "info");
-    } catch (err) {
-      showAlert(err.message, "danger");
-    }
-  };
-
-  document.getElementById("adm-send-otp-btn").addEventListener("click", sendAdminLoginOtp);
-  document.getElementById("adm-resend-otp-btn").addEventListener("click", sendAdminLoginOtp);
-  document.getElementById("adm-back-btn").addEventListener("click", () => {
-    clearAlert();
-    const otpBox = document.getElementById("adm-dev-otp-box");
-    if (otpBox) otpBox.classList.add("d-none");
-    document.getElementById("admin-step-2").classList.add("d-none");
-    document.getElementById("admin-step-1").classList.remove("d-none");
-  });
-
-  adminOtpForm.addEventListener("submit", async (e) => {
+  // Direct Login for Admin (Phone + Password), Teacher (Employee ID + Password), Student (Enrollment + Password)
+  loginForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearAlert();
-    const step2Visible = !document.getElementById("admin-step-2").classList.contains("d-none");
-    if (!step2Visible) {
-      await sendAdminLoginOtp();
-      return;
-    }
-    const phone = document.getElementById("adm-phone").value.trim();
-    const otp = document.getElementById("adm-otp").value.trim();
-    if (!/^\d{6}$/.test(otp)) {
-      return showAlert("Please enter the 6-digit OTP.");
+    const identifier = document.getElementById("login-identifier").value.trim();
+    const password = document.getElementById("login-password").value;
+    const payload = { password, expected_role: currentRole };
+    if (currentRole === "admin") {
+      if (identifier.includes("@")) {
+        payload.email = identifier;
+      } else {
+        payload.phone = identifier;
+      }
+    } else if (currentRole === "teacher") {
+      payload.employee_id = identifier;
+    } else {
+      payload.enrollment_number = identifier;
     }
     try {
       const data = await API.post(
-        "/api/auth/admin/verify-login-otp",
-        { phone, otp },
+        "/api/auth/login",
+        payload,
         { skipAuthRedirect: true }
       );
       API.setSession(data.access_token, data.user);
@@ -180,11 +143,11 @@
     }
   });
 
-  // Admin Set / Reset Password via OTP
+  // Optional Admin Forgot / Reset Password flows
   document.getElementById("adm-open-reset-btn").addEventListener("click", () => {
     adminView = "reset";
-    const typedPhone = document.getElementById("adm-phone").value.trim();
-    if (typedPhone) document.getElementById("adm-reset-phone").value = typedPhone;
+    const typed = document.getElementById("login-identifier").value.trim();
+    if (typed && !typed.includes("@")) document.getElementById("adm-reset-phone").value = typed;
     document.getElementById("adm-reset-fields").classList.add("d-none");
     renderForms();
   });
@@ -194,7 +157,6 @@
     renderForms();
   });
 
-  // Admin Recover via Recovery Gmail OTP
   document.getElementById("adm-open-recovery-btn").addEventListener("click", () => {
     adminView = "recovery";
     document.getElementById("adm-rec-fields").classList.add("d-none");
@@ -204,6 +166,52 @@
   document.getElementById("adm-rec-back-btn").addEventListener("click", () => {
     adminView = "login";
     renderForms();
+  });
+
+  document.getElementById("adm-send-reset-otp-btn").addEventListener("click", async () => {
+    clearAlert();
+    const phone = document.getElementById("adm-reset-phone").value.trim();
+    if (!phone) return showAlert("Please enter your Admin mobile number.");
+    try {
+      const res = await API.post(
+        "/api/auth/admin/send-reset-otp",
+        { phone },
+        { skipAuthRedirect: true }
+      );
+      document.getElementById("adm-reset-fields").classList.remove("d-none");
+      const otpNote = res.dev_otp
+        ? `${res.message} [OTP: ${res.dev_otp}]`
+        : res.message;
+      showAlert(otpNote, "info");
+    } catch (err) {
+      showAlert(err.message, "danger");
+    }
+  });
+
+  adminResetForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearAlert();
+    const phone = document.getElementById("adm-reset-phone").value.trim();
+    const otp = document.getElementById("adm-reset-otp").value.trim();
+    const new_password = document.getElementById("adm-reset-pass").value;
+    const confirm_password = document.getElementById("adm-reset-conf").value;
+    if (new_password !== confirm_password) {
+      return showAlert("New password and confirm password do not match.");
+    }
+    try {
+      const res = await API.post(
+        "/api/auth/admin/reset-password-otp",
+        { phone, otp, new_password, confirm_password },
+        { skipAuthRedirect: true }
+      );
+      adminResetForm.reset();
+      adminView = "login";
+      renderForms();
+      document.getElementById("login-identifier").value = phone;
+      showAlert(res.message, "success");
+    } catch (err) {
+      showAlert(err.message, "danger");
+    }
   });
 
   document.getElementById("adm-send-rec-otp-btn").addEventListener("click", async () => {
@@ -218,7 +226,7 @@
       );
       document.getElementById("adm-rec-fields").classList.remove("d-none");
       const otpNote = res.dev_otp
-        ? `${res.message} [Local Dev Mode OTP: ${res.dev_otp}]`
+        ? `${res.message} [OTP: ${res.dev_otp}]`
         : res.message;
       showAlert(otpNote, "info");
     } catch (err) {
@@ -245,80 +253,9 @@
       );
       adminRecoveryForm.reset();
       adminView = "login";
-      if (res.phone) document.getElementById("adm-phone").value = res.phone;
       renderForms();
+      if (res.phone) document.getElementById("login-identifier").value = res.phone;
       showAlert(res.message, "success");
-    } catch (err) {
-      showAlert(err.message, "danger");
-    }
-  });
-
-  document.getElementById("adm-send-reset-otp-btn").addEventListener("click", async () => {
-    clearAlert();
-    const phone = document.getElementById("adm-reset-phone").value.trim();
-    if (!phone) return showAlert("Please enter your Admin mobile number.");
-    try {
-      const res = await API.post(
-        "/api/auth/admin/send-reset-otp",
-        { phone },
-        { skipAuthRedirect: true }
-      );
-      document.getElementById("adm-reset-fields").classList.remove("d-none");
-      const otpNote = res.dev_otp
-        ? `${res.message} [Local Dev Mode OTP: ${res.dev_otp}]`
-        : res.message;
-      showAlert(otpNote, "info");
-    } catch (err) {
-      showAlert(err.message, "danger");
-    }
-  });
-
-  adminResetForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearAlert();
-    const phone = document.getElementById("adm-reset-phone").value.trim();
-    const otp = document.getElementById("adm-reset-otp").value.trim();
-    const new_password = document.getElementById("adm-reset-pass").value;
-    const confirm_password = document.getElementById("adm-reset-conf").value;
-    if (new_password !== confirm_password) {
-      return showAlert("New password and confirm password do not match.");
-    }
-    try {
-      const res = await API.post(
-        "/api/auth/admin/reset-password-otp",
-        { phone, otp, new_password, confirm_password },
-        { skipAuthRedirect: true }
-      );
-      adminResetForm.reset();
-      adminView = "login";
-      document.getElementById("adm-phone").value = phone;
-      renderForms();
-      showAlert(res.message, "success");
-    } catch (err) {
-      showAlert(err.message, "danger");
-    }
-  });
-
-  // Teacher (Employee ID + Password) & Student (Enrollment Number + Password) Login
-  loginForm.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearAlert();
-    const identifier = document.getElementById("login-identifier").value.trim();
-    const password = document.getElementById("login-password").value;
-    const payload = { password, expected_role: currentRole };
-    if (currentRole === "teacher") {
-      payload.employee_id = identifier;
-    } else {
-      payload.enrollment_number = identifier;
-    }
-    try {
-      const data = await API.post(
-        "/api/auth/login",
-        payload,
-        { skipAuthRedirect: true }
-      );
-      API.setSession(data.access_token, data.user);
-      window.location.href = `/pages/${data.user.role}.html`;
     } catch (err) {
       showAlert(err.message, "danger");
     }

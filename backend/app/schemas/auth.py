@@ -4,6 +4,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, model_validato
 
 class LoginRequest(BaseModel):
     email: Optional[EmailStr] = None
+    phone: Optional[str] = Field(default=None, max_length=20)
     employee_id: Optional[str] = Field(default=None, max_length=60)
     enrollment_number: Optional[str] = Field(default=None, max_length=80)
     password: str = Field(..., min_length=1)
@@ -11,8 +12,8 @@ class LoginRequest(BaseModel):
 
     @model_validator(mode="after")
     def require_identifier(self):
-        if not (self.email or self.employee_id or self.enrollment_number):
-            raise ValueError("Email, Employee ID, or Enrollment Number is required.")
+        if not (self.email or self.phone or self.employee_id or self.enrollment_number):
+            raise ValueError("Phone, Email, Employee ID, or Enrollment Number is required.")
         return self
 
 

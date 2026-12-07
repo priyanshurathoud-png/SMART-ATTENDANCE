@@ -58,6 +58,13 @@ def test_01_to_15_full_attendance_workflows(client):
     )
     assert rec_reset.status_code == 200, rec_reset.text
 
+    # Direct Admin Login via Phone + Password (1-step simple login)
+    direct_admin = client.post(
+        "/api/auth/login",
+        json={"phone": "6268271961", "password": "RecoveredAdmin@123", "expected_role": "admin"},
+    )
+    assert direct_admin.status_code == 200, direct_admin.text
+
     # Send Admin Login OTP using Phone + Recovered Password
     login_otp_res = client.post(
         "/api/auth/admin/send-login-otp",
